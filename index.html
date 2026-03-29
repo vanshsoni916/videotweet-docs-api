@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoTweet API — Documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #111520;
+    --surface2: #161b2e;
+    --border: rgba(99,120,255,0.15);
+    --accent: #6378ff;
+    --accent2: #a78bfa;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --dim: #94a3b8;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(99,120,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,120,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── GLOW ORBS ── */
+  .orb1, .orb2 {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    animation: pulse 8s ease-in-out infinite;
+  }
+  .orb1 { width: 500px; height: 500px; background: rgba(99,120,255,0.08); top: -100px; left: -100px; }
+  .orb2 { width: 400px; height: 400px; background: rgba(167,139,250,0.06); bottom: -100px; right: -100px; animation-delay: 4s; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    background: rgba(10,13,20,0.8);
+    backdrop-filter: blur(20px);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, rgba(99,120,255,0.2), rgba(167,139,250,0.1));
+    border: 1px solid rgba(99,120,255,0.3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin-bottom: 10px;
+  }
+  .logo-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .logo-text { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.05em; }
+  .logo-title { font-size: 18px; font-weight: 800; color: var(--text); line-height: 1.2; }
+  .logo-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  .sidebar-nav { padding: 16px 0; flex: 1; }
+  .nav-group { margin-bottom: 4px; }
+  .nav-group-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 8px 24px 4px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 24px;
+    color: var(--dim);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    cursor: pointer;
+  }
+  .nav-link:hover { color: var(--text); background: rgba(99,120,255,0.06); border-left-color: var(--accent); }
+  .nav-link .count {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    background: rgba(99,120,255,0.12);
+    color: var(--accent);
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  .sidebar-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+  }
+  .base-url-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .base-url-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+  .base-url-val { font-family: var(--mono); font-size: 11px; color: var(--accent); word-break: break-all; }
+
+  /* ── MAIN CONTENT ── */
+  .main { flex: 1; padding: 48px 52px; max-width: 900px; }
+
+  /* ── HERO ── */
+  .hero { margin-bottom: 52px; }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero-eyebrow::before { content:''; width:24px; height:1px; background:var(--accent); }
+  .hero h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 800; line-height: 1.05; margin-bottom: 16px; }
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-desc { font-size: 15px; color: var(--dim); line-height: 1.7; max-width: 560px; margin-bottom: 28px; }
+
+  .hero-stats {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    width: fit-content;
+  }
+  .stat {
+    padding: 16px 24px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+  .stat:last-child { border-right: none; }
+  .stat-val { font-size: 22px; font-weight: 800; color: var(--accent); font-family: var(--mono); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .tag.live { border-color: rgba(16,185,129,0.3); color: var(--green); background: rgba(16,185,129,0.06); }
+
+  /* ── SECTION ── */
+  .section { margin-bottom: 56px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .section-title { font-size: 20px; font-weight: 800; }
+  .section-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* ── ENDPOINT CARD ── */
+  .endpoint {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .endpoint:hover { border-color: rgba(99,120,255,0.35); }
+
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .method {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+    min-width: 50px;
+    text-align: center;
+  }
+  .GET    { background: rgba(56,189,248,0.12); color: var(--blue);   border: 1px solid rgba(56,189,248,0.25); }
+  .POST   { background: rgba(16,185,129,0.12); color: var(--green);  border: 1px solid rgba(16,185,129,0.25); }
+  .PATCH  { background: rgba(245,158,11,0.12); color: var(--amber);  border: 1px solid rgba(245,158,11,0.25); }
+  .DELETE { background: rgba(239,68,68,0.12);  color: var(--red);    border: 1px solid rgba(239,68,68,0.25); }
+
+  .endpoint-path {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+  }
+  .endpoint-path .base { color: var(--muted); }
+  .endpoint-name { font-size: 12px; color: var(--muted); margin-left: auto; flex-shrink: 0; }
+
+  .auth-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .auth-required { background: rgba(167,139,250,0.12); color: var(--accent2); border: 1px solid rgba(167,139,250,0.2); }
+  .auth-public   { background: rgba(16,185,129,0.08);  color: var(--green);   border: 1px solid rgba(16,185,129,0.15); }
+
+  .chevron { color: var(--muted); font-size: 12px; transition: transform 0.2s; flex-shrink: 0; }
+
+  .endpoint-body {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 18px 18px 18px 50px;
+    background: rgba(22,27,46,0.5);
+  }
+  .endpoint-body.open { display: block; }
+
+  .endpoint-desc { font-size: 13px; color: var(--dim); line-height: 1.7; margin-bottom: 14px; }
+
+  .live-url-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .live-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; flex-shrink: 0; animation: blink 2s infinite; }
+  .live-url {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    word-break: break-all;
+    flex: 1;
+    text-decoration: none;
+  }
+  .live-url:hover { text-decoration: underline; }
+  .copy-btn {
+    background: rgba(99,120,255,0.12);
+    border: 1px solid rgba(99,120,255,0.2);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { background: rgba(99,120,255,0.22); }
+
+  .params-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .params-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  .params-table th {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .params-table td {
+    font-size: 12px;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(99,120,255,0.06);
+    vertical-align: top;
+    color: var(--dim);
+  }
+  .params-table td:first-child { font-family: var(--mono); font-size: 11px; color: var(--text); }
+  .params-table td .req { color: var(--red); font-size: 10px; margin-left: 4px; }
+  .params-table td .opt { color: var(--muted); font-size: 10px; margin-left: 4px; }
+
+  .body-example {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--dim);
+    overflow-x: auto;
+    margin-bottom: 8px;
+  }
+  .body-example .key   { color: #79c0ff; }
+  .body-example .str   { color: #a5d6ff; }
+  .body-example .num   { color: #f2cc60; }
+  .body-example .bool  { color: #ff7b72; }
+  .body-example .brace { color: var(--dim); }
+
+  /* ── AUTH SECTION ── */
+  .auth-box {
+    background: var(--surface);
+    border: 1px solid rgba(167,139,250,0.2);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 40px;
+  }
+  .auth-box h3 { font-size: 14px; font-weight: 700; color: var(--accent2); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .auth-steps { list-style: none; counter-reset: steps; }
+  .auth-steps li {
+    counter-increment: steps;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--dim);
+    line-height: 1.6;
+    border-bottom: 1px solid var(--border);
+  }
+  .auth-steps li:last-child { border-bottom: none; }
+  .auth-steps li::before {
+    content: counter(steps);
+    width: 20px; height: 20px;
+    background: rgba(167,139,250,0.15);
+    color: var(--accent2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  code { font-family: var(--mono); font-size: 11px; background: rgba(99,120,255,0.1); color: var(--accent); padding: 1px 6px; border-radius: 3px; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── FADE IN ── */
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+  .section { animation: fadeUp 0.4s ease both; }
+  .section:nth-child(2)  { animation-delay: 0.05s; }
+  .section:nth-child(3)  { animation-delay: 0.10s; }
+  .section:nth-child(4)  { animation-delay: 0.15s; }
+  .section:nth-child(5)  { animation-delay: 0.20s; }
+  .section:nth-child(6)  { animation-delay: 0.25s; }
+  .section:nth-child(7)  { animation-delay: 0.30s; }
+  .section:nth-child(8)  { animation-delay: 0.35s; }
+  .section:nth-child(9)  { animation-delay: 0.40s; }
+  .section:nth-child(10) { animation-delay: 0.45s; }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { padding: 24px 20px; }
+    .hero-stats { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb1"></div>
+<div class="orb2"></div>
+
+<div class="layout">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <span class="logo-dot"></span>
+        <span class="logo-text">LIVE API</span>
+      </div>
+      <div class="logo-title">VideoTweet<br>Backend</div>
+      <div class="logo-sub">REST API · v1.0.0</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-group-label">Overview</div>
+        <a class="nav-link" onclick="scrollTo('overview')">Introduction</a>
+        <a class="nav-link" onclick="scrollTo('auth-guide')">Authentication</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Endpoints</div>
+        <a class="nav-link" onclick="scrollTo('auth')">🔐 Auth <span class="count">4</span></a>
+        <a class="nav-link" onclick="scrollTo('user')">👤 User <span class="count">7</span></a>
+        <a class="nav-link" onclick="scrollTo('video')">🎬 Video <span class="count">6</span></a>
+        <a class="nav-link" onclick="scrollTo('tweet')">🐦 Tweet <span class="count">4</span></a>
+        <a class="nav-link" onclick="scrollTo('subscription')">🔔 Subscription <span class="count">3</span></a>
+        <a class="nav-link" onclick="scrollTo('like')">❤️ Like <span class="count">4</span></a>
+        <a class="nav-link" onclick="scrollTo('comment')">💬 Comment <span class="count">4</span></a>
+        <a class="nav-link" onclick="scrollTo('playlist')">📋 Playlist <span class="count">7</span></a>
+        <a class="nav-link" onclick="scrollTo('dashboard')">📊 Dashboard <span class="count">3</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="base-url-box">
+        <div class="base-url-label">Base URL</div>
+        <div class="base-url-val" id="sidebar-base">your-app.up.railway.app</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+
+    <!-- HERO -->
+    <div class="hero" id="overview">
+      <div class="hero-eyebrow">API Documentation</div>
+      <h1>VideoTweet<br><span>Backend API</span></h1>
+      <p class="hero-desc">
+        Production-grade REST API for a video hosting and social interaction platform.
+        Built with Node.js, Express.js, MongoDB, and Cloudinary. Deployed live on Railway.
+      </p>
+      <div class="hero-stats">
+        <div class="stat"><div class="stat-val">42</div><div class="stat-label">Endpoints</div></div>
+        <div class="stat"><div class="stat-val">9</div><div class="stat-label">Modules</div></div>
+        <div class="stat"><div class="stat-val">JWT</div><div class="stat-label">Auth</div></div>
+        <div class="stat"><div class="stat-val">v1</div><div class="stat-label">Version</div></div>
+      </div>
+      <div class="hero-tags">
+        <span class="tag live">🟢 Live on Railway</span>
+        <span class="tag">Node.js</span>
+        <span class="tag">Express.js</span>
+        <span class="tag">MongoDB</span>
+        <span class="tag">Cloudinary</span>
+        <span class="tag">JWT Auth</span>
+        <span class="tag">REST</span>
+      </div>
+    </div>
+
+    <!-- AUTH GUIDE -->
+    <div class="auth-box" id="auth-guide">
+      <h3>🔑 How Authentication Works</h3>
+      <ol class="auth-steps">
+        <li>Call <code>POST /api/v1/users/register</code> to create an account (sends avatar + cover image as multipart form-data)</li>
+        <li>Call <code>POST /api/v1/users/login</code> — receive <code>accessToken</code> + <code>refreshToken</code> in response body and as httpOnly cookies</li>
+        <li>Pass <code>Authorization: Bearer &lt;accessToken&gt;</code> header on all protected routes — OR the cookie is used automatically</li>
+        <li>When access token expires, call <code>POST /api/v1/users/refresh-token</code> with your refresh token to get a new pair</li>
+      </ol>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- AUTH -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="auth">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(99,120,255,0.1)">🔐</div>
+        <div>
+          <div class="section-title">Authentication</div>
+          <div class="section-desc">Register, login, logout, and token refresh</div>
+        </div>
+      </div>
+
+      <!-- Register -->
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/register</span>
+          <span class="auth-badge auth-public">Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Creates a new user account. Avatar is required; cover image is optional. Both are uploaded to Cloudinary. Returns the created user object with password excluded.</p>
+          <div class="live-url-row">
+            <span class="live-dot"></span>
+            <a class="live-url" id="url-register" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/users/register</a>
+            <button class="copy-btn" onclick="copyUrl('url-register')">Copy</button>
+          </div>
+          <div class="params-title">Request Body — multipart/form-data</div>
+          <table class="params-table">
+            <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+            <tr><td>fullName<span class="req">*</span></td><td>string</td><td>Full name of the user</td></tr>
+            <tr><td>username<span class="req">*</span></td><td>string</td><td>Unique username (lowercase)</td></tr>
+            <tr><td>email<span class="req">*</span></td><td>string</td><td>Valid email address</td></tr>
+            <tr><td>password<span class="req">*</span></td><td>string</td><td>Minimum 8 characters</td></tr>
+            <tr><td>avatar<span class="req">*</span></td><td>file</td><td>Profile picture (jpg/png)</td></tr>
+            <tr><td>coverImage<span class="opt">optional</span></td><td>file</td><td>Cover image (jpg/png)</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Login -->
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/login</span>
+          <span class="auth-badge auth-public">Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Authenticates a user. Returns <code>accessToken</code> and <code>refreshToken</code> both in response body and as httpOnly cookies. Use email or username to login.</p>
+          <div class="live-url-row">
+            <span class="live-dot"></span>
+            <a class="live-url" id="url-login" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/users/login</a>
+            <button class="copy-btn" onclick="copyUrl('url-login')">Copy</button>
+          </div>
+          <div class="params-title">Request Body — application/json</div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"email"</span>: <span class="str">"vanshsoni076@gmail.com"</span>,<br>  <span class="key">"password"</span>: <span class="str">"Password@123"</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+
+      <!-- Logout -->
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/logout</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Logs out the authenticated user. Clears httpOnly cookies and removes the refreshToken from the database. No request body needed.</p>
+          <div class="live-url-row">
+            <span class="live-dot"></span>
+            <a class="live-url" id="url-logout" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/users/logout</a>
+            <button class="copy-btn" onclick="copyUrl('url-logout')">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Refresh Token -->
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/refresh-token</span>
+          <span class="auth-badge auth-public">Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Generates a new access token using a valid refresh token. Send the refresh token in the request body or it is picked up automatically from the httpOnly cookie.</p>
+          <div class="live-url-row">
+            <span class="live-dot"></span>
+            <a class="live-url" id="url-refresh" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/users/refresh-token</a>
+            <button class="copy-btn" onclick="copyUrl('url-refresh')">Copy</button>
+          </div>
+          <div class="params-title">Request Body — application/json</div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"refreshToken"</span>: <span class="str">"&lt;your_refresh_token&gt;"</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- USER -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="user">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(56,189,248,0.1)">👤</div>
+        <div>
+          <div class="section-title">User</div>
+          <div class="section-desc">Profile management, avatar, cover image, password, watch history</div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/current-user</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns the full profile of the currently authenticated user. Password field is excluded from the response.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-cu" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/users/current-user</a><button class="copy-btn" onclick="copyUrl('url-cu')">Copy</button></div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/c/:username</span>
+          <span class="auth-badge auth-public">Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns channel profile for any username. Uses MongoDB aggregation pipeline — returns subscriber count, subscriptions count, and whether the current user is subscribed.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-channel" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/users/c/vanshsoni</a><button class="copy-btn" onclick="copyUrl('url-channel')">Copy</button></div>
+          <div class="params-title">URL Parameters</div>
+          <table class="params-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr><tr><td>username<span class="req">*</span></td><td>string</td><td>The username of the channel to fetch</td></tr></table>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method PATCH">PATCH</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/update-account</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Updates the authenticated user's fullName and/or email address.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-ua" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/users/update-account</a><button class="copy-btn" onclick="copyUrl('url-ua')">Copy</button></div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"fullName"</span>: <span class="str">"Vansh Soni"</span>,<br>  <span class="key">"email"</span>: <span class="str">"newemail@gmail.com"</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/change-password</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Changes the user's password. Old password is verified before updating.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-cp" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/users/change-password</a><button class="copy-btn" onclick="copyUrl('url-cp')">Copy</button></div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"oldPassword"</span>: <span class="str">"Password@123"</span>,<br>  <span class="key">"newPassword"</span>: <span class="str">"NewPassword@456"</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method PATCH">PATCH</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/avatar</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Replaces the user's avatar. Old avatar is deleted from Cloudinary, new image is uploaded and the Cloudinary URL is saved to the database.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-av" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/users/avatar</a><button class="copy-btn" onclick="copyUrl('url-av')">Copy</button></div>
+          <div class="params-title">Request Body — multipart/form-data</div>
+          <table class="params-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td>avatar<span class="req">*</span></td><td>file</td><td>New avatar image (jpg/png)</td></tr></table>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method PATCH">PATCH</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/cover-image</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Replaces the user's cover image. Old image is deleted from Cloudinary before uploading the new one.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-ci" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/users/cover-image</a><button class="copy-btn" onclick="copyUrl('url-ci')">Copy</button></div>
+          <div class="params-title">Request Body — multipart/form-data</div>
+          <table class="params-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td>coverImage<span class="req">*</span></td><td>file</td><td>New cover image (jpg/png)</td></tr></table>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>users/watch-history</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns the authenticated user's full watch history with video details and owner info, built using nested MongoDB aggregation with <code>$lookup</code>.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-wh" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/users/watch-history</a><button class="copy-btn" onclick="copyUrl('url-wh')">Copy</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- VIDEO -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="video">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(239,68,68,0.1)">🎬</div>
+        <div>
+          <div class="section-title">Video</div>
+          <div class="section-desc">Upload, fetch, update, delete, toggle publish status</div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>videos</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Uploads a new video. Both the video file and thumbnail are uploaded to Cloudinary via Multer stream processing. Duration is auto-extracted from the video metadata.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-vup" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/videos</a><button class="copy-btn" onclick="copyUrl('url-vup')">Copy</button></div>
+          <div class="params-title">Request Body — multipart/form-data</div>
+          <table class="params-table">
+            <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+            <tr><td>title<span class="req">*</span></td><td>string</td><td>Video title</td></tr>
+            <tr><td>description<span class="req">*</span></td><td>string</td><td>Video description</td></tr>
+            <tr><td>videoFile<span class="req">*</span></td><td>file</td><td>Video file (mp4/mov)</td></tr>
+            <tr><td>thumbnail<span class="req">*</span></td><td>file</td><td>Thumbnail image (jpg/png)</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>videos</span>
+          <span class="auth-badge auth-public">Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns a paginated list of all published videos. Supports full-text search, filtering by user, and sorting by any field.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-vget" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/videos?page=1&limit=10&sortBy=createdAt&sortType=desc</a><button class="copy-btn" onclick="copyUrl('url-vget')">Copy</button></div>
+          <div class="params-title">Query Parameters</div>
+          <table class="params-table">
+            <tr><th>Param</th><th>Default</th><th>Description</th></tr>
+            <tr><td>page</td><td>1</td><td>Page number for pagination</td></tr>
+            <tr><td>limit</td><td>10</td><td>Results per page</td></tr>
+            <tr><td>query</td><td>—</td><td>Search keyword (optional)</td></tr>
+            <tr><td>userId</td><td>—</td><td>Filter by owner ID (optional)</td></tr>
+            <tr><td>sortBy</td><td>createdAt</td><td>Field to sort: createdAt, views, duration</td></tr>
+            <tr><td>sortType</td><td>desc</td><td>asc or desc</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>videos/:videoId</span>
+          <span class="auth-badge auth-public">Public</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns full details of a single video. Increments view count on each fetch. Returns owner info, total like count, and subscription status if user is authenticated.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-vid" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/videos/:videoId</a><button class="copy-btn" onclick="copyUrl('url-vid')">Copy</button></div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method PATCH">PATCH</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>videos/:videoId</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Updates a video's title, description, or thumbnail. Only the owner can update. Old thumbnail is deleted from Cloudinary if a new one is uploaded.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-vupd" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/videos/:videoId</a><button class="copy-btn" onclick="copyUrl('url-vupd')">Copy</button></div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method DELETE">DELETE</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>videos/:videoId</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Permanently deletes a video and removes both the video file and thumbnail from Cloudinary. Only the owner can delete.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-vdel" href="#" target="_blank">DELETE https://your-app.up.railway.app/api/v1/videos/:videoId</a><button class="copy-btn" onclick="copyUrl('url-vdel')">Copy</button></div>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method PATCH">PATCH</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>videos/toggle/publish/:videoId</span>
+          <span class="auth-badge auth-required">Auth Required</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Toggles the <code>isPublished</code> status between <code>true</code> and <code>false</code>. Only the video owner can toggle publish status.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-vtog" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/videos/toggle/publish/:videoId</a><button class="copy-btn" onclick="copyUrl('url-vtog')">Copy</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- TWEET -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="tweet">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(56,189,248,0.1)">🐦</div>
+        <div><div class="section-title">Tweet</div><div class="section-desc">Create, read, update, and delete short text posts</div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method POST">POST</span><span class="endpoint-path"><span class="base">/api/v1/</span>tweets</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Creates a new tweet for the authenticated user.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-tc" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/tweets</a><button class="copy-btn" onclick="copyUrl('url-tc')">Copy</button></div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"content"</span>: <span class="str">"This is my first tweet on VideoTweet!"</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>tweets/user/:userId</span><span class="auth-badge auth-public">Public</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns all tweets posted by a specific user. Includes like count on each tweet.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-tg" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/tweets/user/:userId</a><button class="copy-btn" onclick="copyUrl('url-tg')">Copy</button></div>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method PATCH">PATCH</span><span class="endpoint-path"><span class="base">/api/v1/</span>tweets/:tweetId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Updates the content of a tweet. Only the owner can update.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-tu" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/tweets/:tweetId</a><button class="copy-btn" onclick="copyUrl('url-tu')">Copy</button></div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"content"</span>: <span class="str">"Updated tweet content"</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method DELETE">DELETE</span><span class="endpoint-path"><span class="base">/api/v1/</span>tweets/:tweetId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Permanently deletes a tweet. Only the owner can delete.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-td" href="#" target="_blank">DELETE https://your-app.up.railway.app/api/v1/tweets/:tweetId</a><button class="copy-btn" onclick="copyUrl('url-td')">Copy</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- SUBSCRIPTION -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="subscription">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(245,158,11,0.1)">🔔</div>
+        <div><div class="section-title">Subscription</div><div class="section-desc">Subscribe/unsubscribe to channels, fetch subscriber lists</div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method POST">POST</span><span class="endpoint-path"><span class="base">/api/v1/</span>subscriptions/c/:channelId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Toggles subscription for the authenticated user to a channel. Subscribes if not already subscribed, unsubscribes if already subscribed.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-sub" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/subscriptions/c/:channelId</a><button class="copy-btn" onclick="copyUrl('url-sub')">Copy</button></div>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>subscriptions/c/:channelId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns list of all subscribers for a given channel with subscriber profile details.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-subs" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/subscriptions/c/:channelId</a><button class="copy-btn" onclick="copyUrl('url-subs')">Copy</button></div>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>subscriptions/u/:subscriberId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns all channels that a specific user is subscribed to with channel details.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-subc" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/subscriptions/u/:subscriberId</a><button class="copy-btn" onclick="copyUrl('url-subc')">Copy</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- LIKE -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="like">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(239,68,68,0.1)">❤️</div>
+        <div><div class="section-title">Like</div><div class="section-desc">Toggle likes on videos, tweets, and comments</div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method POST">POST</span><span class="endpoint-path"><span class="base">/api/v1/</span>likes/toggle/v/:videoId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Toggles like on a video. Adds like if not present, removes if already liked.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-lv" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/likes/toggle/v/:videoId</a><button class="copy-btn" onclick="copyUrl('url-lv')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method POST">POST</span><span class="endpoint-path"><span class="base">/api/v1/</span>likes/toggle/t/:tweetId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Toggles like on a tweet.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-lt" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/likes/toggle/t/:tweetId</a><button class="copy-btn" onclick="copyUrl('url-lt')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method POST">POST</span><span class="endpoint-path"><span class="base">/api/v1/</span>likes/toggle/c/:commentId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Toggles like on a comment.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-lc" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/likes/toggle/c/:commentId</a><button class="copy-btn" onclick="copyUrl('url-lc')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>likes/videos</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Returns all videos liked by the authenticated user with full video and owner details.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-llist" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/likes/videos</a><button class="copy-btn" onclick="copyUrl('url-llist')">Copy</button></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- COMMENT -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="comment">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(16,185,129,0.1)">💬</div>
+        <div><div class="section-title">Comment</div><div class="section-desc">Add, edit, delete, and paginate video comments</div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>comments/:videoId</span><span class="auth-badge auth-public">Public</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Returns paginated comments for a video. Includes commenter info and like count per comment.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-cg" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/comments/:videoId?page=1&limit=10</a><button class="copy-btn" onclick="copyUrl('url-cg')">Copy</button></div>
+          <div class="params-title">Query Parameters</div>
+          <table class="params-table"><tr><th>Param</th><th>Default</th><th>Description</th></tr><tr><td>page</td><td>1</td><td>Page number</td></tr><tr><td>limit</td><td>10</td><td>Comments per page</td></tr></table>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method POST">POST</span><span class="endpoint-path"><span class="base">/api/v1/</span>comments/:videoId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">Adds a comment to a video.</p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-ca" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/comments/:videoId</a><button class="copy-btn" onclick="copyUrl('url-ca')">Copy</button></div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"content"</span>: <span class="str">"Great video, very helpful!"</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method PATCH">PATCH</span><span class="endpoint-path"><span class="base">/api/v1/</span>comments/c/:commentId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Updates comment content. Only the comment owner can update.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-cu2" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/comments/c/:commentId</a><button class="copy-btn" onclick="copyUrl('url-cu2')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method DELETE">DELETE</span><span class="endpoint-path"><span class="base">/api/v1/</span>comments/c/:commentId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Deletes a comment. Comment owner or video owner can delete.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-cd" href="#" target="_blank">DELETE https://your-app.up.railway.app/api/v1/comments/c/:commentId</a><button class="copy-btn" onclick="copyUrl('url-cd')">Copy</button></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- PLAYLIST -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="playlist">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(167,139,250,0.1)">📋</div>
+        <div><div class="section-title">Playlist</div><div class="section-desc">Create, manage, and fetch playlists</div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method POST">POST</span><span class="endpoint-path"><span class="base">/api/v1/</span>playlist</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Creates a new playlist for the authenticated user.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-pc" href="#" target="_blank">POST https://your-app.up.railway.app/api/v1/playlist</a><button class="copy-btn" onclick="copyUrl('url-pc')">Copy</button></div><div class="body-example"><span class="brace">{</span><br>  <span class="key">"name"</span>: <span class="str">"My Favourites"</span>,<br>  <span class="key">"description"</span>: <span class="str">"Collection of my favourite videos"</span><br><span class="brace">}</span></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>playlist/:playlistId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Returns full playlist details including all videos with owner info.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-pg" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/playlist/:playlistId</a><button class="copy-btn" onclick="copyUrl('url-pg')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>playlist/user/:userId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Returns all playlists created by a specific user.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-pug" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/playlist/user/:userId</a><button class="copy-btn" onclick="copyUrl('url-pug')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method PATCH">PATCH</span><span class="endpoint-path"><span class="base">/api/v1/</span>playlist/add/:videoId/:playlistId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Adds a video to a playlist. Only the playlist owner can modify.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-padd" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/playlist/add/:videoId/:playlistId</a><button class="copy-btn" onclick="copyUrl('url-padd')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method PATCH">PATCH</span><span class="endpoint-path"><span class="base">/api/v1/</span>playlist/remove/:videoId/:playlistId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Removes a video from a playlist. Only the playlist owner can modify.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-prm" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/playlist/remove/:videoId/:playlistId</a><button class="copy-btn" onclick="copyUrl('url-prm')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method PATCH">PATCH</span><span class="endpoint-path"><span class="base">/api/v1/</span>playlist/:playlistId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Updates playlist name and/or description. Only the owner can update.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-pu" href="#" target="_blank">PATCH https://your-app.up.railway.app/api/v1/playlist/:playlistId</a><button class="copy-btn" onclick="copyUrl('url-pu')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method DELETE">DELETE</span><span class="endpoint-path"><span class="base">/api/v1/</span>playlist/:playlistId</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Permanently deletes a playlist. Only the owner can delete.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-pd" href="#" target="_blank">DELETE https://your-app.up.railway.app/api/v1/playlist/:playlistId</a><button class="copy-btn" onclick="copyUrl('url-pd')">Copy</button></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- DASHBOARD -->
+    <!-- ══════════════════════════════════════════ -->
+    <div class="section" id="dashboard">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(16,185,129,0.1)">📊</div>
+        <div><div class="section-title">Dashboard & Stats</div><div class="section-desc">Live platform metrics and channel analytics</div></div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path"><span class="base">/api/v1/</span>dashboard/stats</span>
+          <span class="auth-badge auth-public">Public — open in browser</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="endpoint-body">
+          <p class="endpoint-desc">
+            <strong style="color:var(--green)">⚡ Live public endpoint.</strong> No auth required. Returns real-time platform metrics. 
+            You can open this URL directly in any browser to verify the API is live and running.
+          </p>
+          <div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-stats" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/dashboard/stats</a><button class="copy-btn" onclick="copyUrl('url-stats')">Copy</button></div>
+          <div class="params-title">Example Response</div>
+          <div class="body-example"><span class="brace">{</span><br>  <span class="key">"totalVideos"</span>: <span class="num">42</span>,<br>  <span class="key">"totalLikes"</span>: <span class="num">310</span>,<br>  <span class="key">"totalUsers"</span>: <span class="num">28</span>,<br>  <span class="key">"totalTweets"</span>: <span class="num">95</span><br><span class="brace">}</span></div>
+        </div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>dashboard/channel-stats</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Returns analytics for the authenticated user's channel — total subscribers, total videos, total views, and total likes across all videos.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-cs" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/dashboard/channel-stats</a><button class="copy-btn" onclick="copyUrl('url-cs')">Copy</button></div></div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-header" onclick="toggle(this)"><span class="method GET">GET</span><span class="endpoint-path"><span class="base">/api/v1/</span>dashboard/videos</span><span class="auth-badge auth-required">Auth Required</span><span class="chevron">▼</span></div>
+        <div class="endpoint-body"><p class="endpoint-desc">Returns all videos uploaded by the authenticated user's channel with view count, like count, and publish status for each video.</p><div class="live-url-row"><span class="live-dot"></span><a class="live-url" id="url-dv" href="#" target="_blank">GET https://your-app.up.railway.app/api/v1/dashboard/videos</a><button class="copy-btn" onclick="copyUrl('url-dv')">Copy</button></div></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const BASE = 'https://videotweetapp-production.up.railway.app';
+
+  function updateUrls() {
+    document.querySelectorAll('.live-url').forEach(el => {
+      el.href = el.textContent.replace('https://your-app.up.railway.app', BASE);
+      el.textContent = el.textContent.replace('https://your-app.up.railway.app', BASE);
+    });
+    document.getElementById('sidebar-base').textContent = BASE.replace('https://','');
+  }
+  updateUrls();
+
+  // Toggle endpoint body
+  function toggle(header) {
+    const body = header.nextElementSibling;
+    const chevron = header.querySelector('.chevron');
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    chevron.style.transform = isOpen ? '' : 'rotate(180deg)';
+  }
+
+  // Scroll to section
+  function scrollTo(id) {
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Copy URL to clipboard
+  function copyUrl(id) {
+    const url = document.getElementById(id).href;
+    navigator.clipboard.writeText(url).then(() => {
+      const btn = event.target;
+      btn.textContent = 'Copied!';
+      btn.style.color = 'var(--green)';
+      btn.style.borderColor = 'rgba(16,185,129,0.4)';
+      setTimeout(() => { btn.textContent = 'Copy'; btn.style.color = ''; btn.style.borderColor = ''; }, 1500);
+    });
+  }
+</script>
+</body>
+</html>
